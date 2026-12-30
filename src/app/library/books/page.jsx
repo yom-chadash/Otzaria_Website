@@ -123,13 +123,16 @@ export default function LibraryBooksPage() {
             <div className="flex flex-col lg:flex-row gap-6 items-stretch">
                 
                 <div className="flex-1 flex flex-col gap-6">
-                    <div>
-                      <h1 className="text-4xl font-bold text-foreground font-frank mb-2">
-                        הספרייה
-                      </h1>
-                      <p className="text-on-surface/60 text-lg">
-                        {flatBooks.length} ספרים זמינים
-                      </p>
+                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                      <div>
+                        <h1 className="text-4xl font-bold text-foreground font-frank mb-2">
+                          הספרייה
+                        </h1>
+                        <p className="text-on-surface/60 text-lg">
+                          {flatBooks.length} ספרים זמינים
+                        </p>
+                      </div>
+                      <SuggestBookBox />
                     </div>
                     
                     {/* Search & Filter Controls */}
@@ -197,8 +200,6 @@ export default function LibraryBooksPage() {
                     <WeeklyProgressChart />
                 </div>
             </div>
-
-            <SuggestBookBox />
 
             {loading ? (
                 <LoadingSpinner message="טוען את הספרייה..." />
