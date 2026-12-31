@@ -1,0 +1,65 @@
+name: Book suggestions QA (temporary)
+on:
+  push:
+    branches: [ci/book-suggestions-qa]
+permissions:
+  contents: read
+concurrency:
+  group: book-suggestions-qa
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  MONGOMS_VERSION: '7.0.24'
+  REQUIRE_MONGODB_TESTS: '1'
+jobs:
+  node-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.0.0
+        with: { node-version: '24', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:node
+  vitest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.0.0
+        with: { node-version: '24', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run --shard=${{ matrix.shard }}/4
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.0.0
+        with: { node-version: '24', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npx tsc --noEmit
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.0.0
+        with: { node-version: '24', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --package-lock=false playwright@1.62.1
+          node "$RUNNER_TEMP/pw/node_modules/playwright/cli.js" install --with-deps chromium
+      - run: node scripts/qa-book-suggestions.cjs
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw/node_modules/playwright
+      - if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: book-suggestions-screens
+          path: build/book-suggestions/
+          retention-days: 7
